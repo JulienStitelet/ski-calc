@@ -1,0 +1,59 @@
+{
+  "season_start_year": 2026,
+  "comment_dates": "Dans prix-a-carte.txt les dates 'jj mm' sont resolues avec cette regle: mois >= season_rollover_month -> season_start_year, sinon season_start_year + 1.",
+  "season_rollover_month": 7,
+
+  "family": [
+    { "name": "papa", "age": 47 },
+    { "name": "maman", "age": 48 },
+    { "name": "elsa", "age": 18 },
+    { "name": "evan", "age": 15 }
+  ],
+
+  "classique": {
+    "comment": "Tarifs Pass Classique Les Arcs / Peisey-Vallandry, hiver 2026-2027.",
+    "reduced_age_ranges": [[5, 12], [65, 74]],
+    "full_age_ranges": [[13, 64]],
+    "tariffs_by_days": {
+      "1": { "full": 71, "reduced": 57 },
+      "2": { "full": 137, "reduced": 110 },
+      "3": { "full": 203, "reduced": 163 },
+      "4": { "full": 264, "reduced": 212 },
+      "5": { "full": 326, "reduced": 261 },
+      "6": { "full": 368, "reduced": 295 },
+      "7": { "full": 422, "reduced": 338 },
+      "8": { "full": 479, "reduced": 384 }
+    },
+    "early_late_season_discount_pct": 15,
+    "early_season": { "start": "12-12", "end": "12-18" },
+    "late_season": { "start": "04-17", "end": "04-24" },
+    "pack_tribu": { "min_people": 3, "discount_per_person": 10, "min_days": 6 },
+    "pack_famille": {
+      "min_people": 4,
+      "min_adults_13_74": 2,
+      "min_kids_5_17": 2,
+      "discount_per_person": 25,
+      "min_days": 6
+    },
+    "ski_periods": [
+      { "name": "Noel", "start": "2026-12-19", "end": "2026-12-24" },
+      { "name": "Fevrier", "start": "2027-02-07", "end": "2027-02-12" }
+    ]
+  },
+
+  "a_la_carte": {
+    "comment": "Regles officielles skialacarte.fr : adhesion annuelle par abonne + tarif JOURNEE facture a la consommation reelle + programme fidelite.",
+    "prices_file": "prix-a-carte.txt",
+    "membership_fee": {
+      "adult_18_64": 29,
+      "senior_65_plus": 15,
+      "child_under_18_free_if_adult_or_senior_on_account": true
+    },
+    "loyalty": {
+      "points_per_euro_spent": 1,
+      "points_threshold": 400,
+      "reward_eur": 40,
+      "per_person": true
+    }
+  }
+}

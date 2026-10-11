@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Calculateur forfaits ski - Pass Classique vs Ski a la Carte</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --panel: #17212c;
+    --panel2: #1e2a37;
+    --border: #2b3a4a;
+    --text: #e6edf3;
+    --muted: #93a4b5;
+    --accent: #4fc3f7;
+    --green: #4caf50;
+    --orange: #ffb74d;
+    --red: #ef5350;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px;
+    line-height: 1.4;
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px 0; color: var(--accent); }
+  h3 { font-size: 14px; margin: 14px 0 6px 0; color: var(--orange); }
+  .subtitle { color: var(--muted); margin-bottom: 20px; font-size: 13px; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  input[type=text], input[type=number], input[type=date] {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 4px;
+    padding: 3px 6px;
+    width: 100%;
+    font-size: 13px;
+  }
+  input[type=number] { width: 70px; }
+  button {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 4px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    margin: 2px 4px 8px 0;
+  }
+  button:hover { border-color: var(--accent); }
+  button.danger { color: var(--red); }
+  .row-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .result-block {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .total {
+    font-size: 18px;
+    font-weight: bold;
+  }
+  .verdict {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+    margin-top: 10px;
+  }
+  .verdict.classique { background: rgba(76,175,80,0.15); border: 1px solid var(--green); color: var(--green); }
+  .verdict.alc { background: rgba(79,195,247,0.15); border: 1px solid var(--accent); color: var(--accent); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .step {
+    font-size: 12.5px;
+    padding: 2px 0;
+    border-left: 2px solid var(--border);
+    padding-left: 8px;
+    margin: 2px 0;
+  }
+  .step.milestone { border-left-color: var(--green); color: var(--green); }
+  .progress-bar-outer {
+    background: #0b1016;
+    border-radius: 6px;
+    height: 10px;
+    overflow: hidden;
+    margin: 4px 0 2px 0;
+  }
+  .progress-bar-inner {
+    background: var(--accent);
+    height: 100%;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .two-col-span { grid-column: 1 / -1; }
+  details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 4px;}
+</style>
+</head>
+<body>
+
+<h1>🎿 Calculateur forfaits ski</h1>
+<div class="subtitle">Pass Classique (Les Arcs / Peisey-Vallandry) vs Ski a la Carte — tous les parametres sont modifiables, le calcul se met a jour en direct.</div>
+
+<div class="grid">
+
+  <!-- ============== FAMILLE ============== -->
+  <div class="panel two-col-span">
+    <h2>👪 Famille</h2>
+    <table id="familyTable"></table>
+    <button onclick="addFamilyMember()">+ Ajouter une personne</button>
+  </div>
+
+  <!-- ============== PASS CLASSIQUE PARAMS ============== -->
+  <div class="panel">
+    <h2>🎫 Parametres Pass Classique</h2>
+
+    <h3>Tranches d'age tarif reduit (bornes incluses)</h3>
+    <table id="reducedRangesTable"></table>
+    <button onclick="addReducedRange()">+ Ajouter une tranche</button>
+
+    <h3>Grille tarifaire par nombre de jours consecutifs (€)</h3>
+    <table id="tariffTable"></table>
+    <button onclick="addTariffRow()">+ Ajouter une duree</button>
+
+    <h3>Reduction premieres / dernieres neiges</h3>
+    <div class="row-inline">
+      <label>Reduction % : <input type="number" id="seasonDiscountPct" style="width:60px"></label>
+      <label>Premieres neiges du <input type="text" id="earlyStart" style="width:70px" placeholder="MM-JJ"></label>
+      <label>au <input type="text" id="earlyEnd" style="width:70px" placeholder="MM-JJ"></label>
+    </div>
+    <div class="row-inline">
+      <label>Dernieres neiges du <input type="text" id="lateStart" style="width:70px" placeholder="MM-JJ"></label>
+      <label>au <input type="text" id="lateEnd" style="width:70px" placeholder="MM-JJ"></label>
+    </div>
+
+    <h3>Pack Tribu</h3>
+    <div class="row-inline">
+      <label>Min. personnes <input type="number" id="tribuMinPeople" style="width:55px"></label>
+      <label>Min. jours <input type="number" id="tribuMinDays" style="width:55px"></label>
+      <label>Remise/pers (€) <input type="number" id="tribuDiscount" style="width:55px"></label>
+    </div>
+
+    <h3>Pack Famille</h3>
+    <div class="row-inline">
+      <label>Min. personnes <input type="number" id="familleMinPeople" style="width:55px"></label>
+      <label>Min. adultes 13-74 <input type="number" id="familleMinAdults" style="width:55px"></label>
+      <label>Min. enfants 5-17 <input type="number" id="familleMinKids" style="width:55px"></label>
+    </div>
+    <div class="row-inline">
+      <label>Min. jours <input type="number" id="familleMinDays" style="width:55px"></label>
+      <label>Remise/pers (€) <input type="number" id="familleDiscount" style="width:55px"></label>
+    </div>
+
+    <h3>Sejours de ski (periodes consecutives)</h3>
+    <table id="periodsTable"></table>
+    <button onclick="addPeriod()">+ Ajouter une periode</button>
+  </div>
+
+  <!-- ============== A LA CARTE PARAMS ============== -->
+  <div class="panel">
+    <h2>📅 Parametres Ski a la Carte</h2>
+
+    <h3>Adhesion annuelle</h3>
+    <div class="row-inline">
+      <label>Adulte 18-64 ans (€) <input type="number" id="feeAdult" style="width:60px"></label>
+      <label>Senior 65+ (€) <input type="number" id="feeSenior" style="width:60px"></label>
+    </div>
+    <label class="row-inline"><input type="checkbox" id="childFree"> Enfant -18 ans gratuit si un adulte/senior sur le compte</label>
+
+    <h3>Programme fidelite</h3>
+    <div class="row-inline">
+      <label>Points par € depense <input type="number" id="pointsPerEuro" style="width:55px"></label>
+      <label>Seuil de points <input type="number" id="pointsThreshold" style="width:65px"></label>
+      <label>Recompense (€) <input type="number" id="rewardEur" style="width:55px"></label>
+    </div>
+
+    <h3>Prix journaliers par date et par personne (€)</h3>
+    <table id="pricesTable"></table>
+    <button onclick="addPriceRow()">+ Ajouter une date</button>
+  </div>
+
+</div>
+
+<!-- ============== RESULTATS ============== -->
+<div class="panel two-col-span" style="margin-top:18px;">
+  <h2>📊 Resultats detailles</h2>
+  <div id="results"></div>
+</div>
+
+<script>
+// ---------------------------------------------------------------------
+// ETAT
+// ---------------------------------------------------------------------
+let state = {
+  family: [
+    { name: "papa", age: 47 },
+    { name: "maman", age: 48 },
+    { name: "elsa", age: 18 },
+    { name: "evan", age: 15 }
+  ],
+  classique: {
+    reducedRanges: [[5, 12], [65, 74]],
+    tariffs: {
+      1: { full: 71, reduced: 57 },
+      2: { full: 137, reduced: 110 },
+      3: { full: 203, reduced: 163 },
+      4: { full: 264, reduced: 212 },
+      5: { full: 326, reduced: 261 },
+      6: { full: 368, reduced: 295 },
+      7: { full: 422, reduced: 338 },
+      8: { full: 479, reduced: 384 }
+    },
+    seasonDiscountPct: 15,
+    early: { start: "12-12", end: "12-18" },
+    late: { start: "04-17", end: "04-24" },
+    packTribu: { minPeople: 3, minDays: 6, discount: 10 },
+    packFamille: { minPeople: 4, minAdults: 2, minKids: 2, minDays: 6, discount: 25 },
+    periods: [
+      { name: "Noel", start: "2026-12-19", end: "2026-12-24" },
+      { name: "Fevrier", start: "2027-02-07", end: "2027-02-12" }
+    ]
+  },
+  alc: {
+    feeAdult: 29,
+    feeSenior: 15,
+    childFree: true,
+    pointsPerEuro: 1,
+    pointsThreshold: 400,
+    rewardEur: 40,
+    // rows: { date: "2026-12-19", values: { papa: 59, maman: 59, ... } }
+    prices: [
+      { date: "2026-12-19", values: { papa: 59, maman: 59, elsa: 59, evan: 59 } },
+      { date: "2026-12-20", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2026-12-21", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2026-12-22", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2026-12-23", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2026-12-24", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2027-02-07", values: { papa: 59, maman: 59, elsa: 59, evan: 59 } },
+      { date: "2027-02-08", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2027-02-09", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2027-02-10", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2027-02-11", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } },
+      { date: "2027-02-12", values: { papa: 64, maman: 64, elsa: 64, evan: 64 } }
+    ]
+  }
+};
+
+const euro = (n) => (Math.round(n * 100) / 100).toFixed(2) + " €";
+
+// ---------------------------------------------------------------------
+// RENDER : FAMILLE
+// ---------------------------------------------------------------------
+function renderFamilyTable() {
+  const t = document.getElementById("familyTable");
+  let html = "<tr><th>Nom</th><th>Age</th><th></th></tr>";
+  state.family.forEach((p, i) => {
+    html += `<tr>
+      <td><input type="text" value="${p.name}" onchange="renameFamilyMember(${i}, this.value)"></td>
+      <td><input type="number" value="${p.age}" onchange="state.family[${i}].age = Number(this.value); recompute()"></td>
+      <td><button class="danger" onclick="removeFamilyMember(${i})">✕</button></td>
+    </tr>`;
+  });
+  t.innerHTML = html;
+}
+
+function addFamilyMember() {
+  const newName = "personne" + (state.family.length + 1);
+  state.family.push({ name: newName, age: 30 });
+  state.alc.prices.forEach(row => { row.values[newName] = 0; });
+  renderAll();
+}
+
+function removeFamilyMember(i) {
+  const name = state.family[i].name;
+  state.family.splice(i, 1);
+  state.alc.prices.forEach(row => { delete row.values[name]; });
+  renderAll();
+}
+
+function renameFamilyMember(i, newName) {
+  const oldName = state.family[i].name;
+  state.family[i].name = newName;
+  state.alc.prices.forEach(row => {
+    row.values[newName] = row.values[oldName] ?? 0;
+    if (newName !== oldName) delete row.values[oldName];
+  });
+  renderAll();
+}
+
+// ---------------------------------------------------------------------
+// RENDER : TRANCHES AGE REDUITES
+// ---------------------------------------------------------------------
+function renderReducedRangesTable() {
+  const t = document.getElementById("reducedRangesTable");
+  let html = "<tr><th>De</th><th>A</th><th></th></tr>";
+  state.classique.reducedRanges.forEach((r, i) => {
+    html += `<tr>
+      <td><input type="number" value="${r[0]}" onchange="state.classique.reducedRanges[${i}][0]=Number(this.value); recompute()"></td>
+      <td><input type="number" value="${r[1]}" onchange="state.classique.reducedRanges[${i}][1]=Number(this.value); recompute()"></td>
+      <td><button class="danger" onclick="state.classique.reducedRanges.splice(${i},1); renderAll()">✕</button></td>
+    </tr>`;
+  });
+  t.innerHTML = html;
+}
+function addReducedRange() { state.classique.reducedRanges.push([0, 0]); renderAll(); }
+
+// ---------------------------------------------------------------------
+// RENDER : GRILLE TARIFAIRE
+// ---------------------------------------------------------------------
+function renderTariffTable() {
+  const t = document.getElementById("tariffTable");
+  let html = "<tr><th>Jours</th><th>Plein tarif</th><th>Tarif reduit</th><th></th></tr>";
+  Object.keys(state.classique.tariffs).sort((a,b)=>a-b).forEach(days => {
+    const v = state.classique.tariffs[days];
+    html += `<tr>
+      <td>${days}</td>
+      <td><input type="number" value="${v.full}" onchange="state.classique.tariffs[${days}].full=Number(this.value); recompute()"></td>
+      <td><input type="number" value="${v.reduced}" onchange="state.classique.tariffs[${days}].reduced=Number(this.value); recompute()"></td>
+      <td><button class="danger" onclick="delete state.classique.tariffs[${days}]; renderAll()">✕</button></td>
+    </tr>`;
+  });
+  t.innerHTML = html;
+}
+function addTariffRow() {
+  const days = prompt("Nombre de jours ?", "9");
+  if (!days) return;
+  state.classique.tariffs[days] = { full: 0, reduced: 0 };
+  renderAll();
+}
+
+// ---------------------------------------------------------------------
+// RENDER : PERIODES
+// ---------------------------------------------------------------------
+function renderPeriodsTable() {
+  const t = document.getElementById("periodsTable");
+  let html = "<tr><th>Nom</th><th>Debut</th><th>Fin</th><th></th></tr>";
+  state.classique.periods.forEach((p, i) => {
+    html += `<tr>
+      <td><input type="text" value="${p.name}" onchange="state.classique.periods[${i}].name=this.value; recompute()"></td>
+      <td><input type="date" value="${p.start}" onchange="state.classique.periods[${i}].start=this.value; recompute()"></td>
+      <td><input type="date" value="${p.end}" onchange="state.classique.periods[${i}].end=this.value; recompute()"></td>
+      <td><button class="danger" onclick="state.classique.periods.splice(${i},1); renderAll()">✕</button></td>
+    </tr>`;
+  });
+  t.innerHTML = html;
+}
+function addPeriod() {
+  state.classique.periods.push({ name: "Nouvelle periode", start: "2027-01-01", end: "2027-01-06" });
+  renderAll();
+}
+
+// ---------------------------------------------------------------------
+// RENDER : PRIX A LA CARTE
+// ---------------------------------------------------------------------
+function renderPricesTable() {
+  const t = document.getElementById("pricesTable");
+  let html = "<tr><th>Date</th>";
+  state.family.forEach(p => html += `<th>${p.name}</th>`);
+  html += "<th></th></tr>";
+  state.alc.prices.forEach((row, i) => {
+    html += `<tr><td><input type="date" value="${row.date}" onchange="state.alc.prices[${i}].date=this.value; recompute()"></td>`;
+    state.family.forEach(p => {
+      const val = row.values[p.name] ?? 0;
+      html += `<td><input type="number" value="${val}" onchange="state.alc.prices[${i}].values['${p.name}']=Number(this.value); recompute()"></td>`;
+    });
+    html += `<td><button class="danger" onclick="state.alc.prices.splice(${i},1); renderAll()">✕</button></td></tr>`;
+  });
+  t.innerHTML = html;
+}
+function addPriceRow() {
+  const values = {};
+  state.family.forEach(p => values[p.name] = 0);
+  state.alc.prices.push({ date: "2027-01-01", values });
+  renderAll();
+}
+
+// ---------------------------------------------------------------------
+// RENDER : CHAMPS SIMPLES <-> ETAT
+// ---------------------------------------------------------------------
+function bindSimpleFields() {
+  const c = state.classique;
+  document.getElementById("seasonDiscountPct").value = c.seasonDiscountPct;
+  document.getElementById("earlyStart").value = c.early.start;
+  document.getElementById("earlyEnd").value = c.early.end;
+  document.getElementById("lateStart").value = c.late.start;
+  document.getElementById("lateEnd").value = c.late.end;
+  document.getElementById("tribuMinPeople").value = c.packTribu.minPeople;
+  document.getElementById("tribuMinDays").value = c.packTribu.minDays;
+  document.getElementById("tribuDiscount").value = c.packTribu.discount;
+  document.getElementById("familleMinPeople").value = c.packFamille.minPeople;
+  document.getElementById("familleMinAdults").value = c.packFamille.minAdults;
+  document.getElementById("familleMinKids").value = c.packFamille.minKids;
+  document.getElementById("familleMinDays").value = c.packFamille.minDays;
+  document.getElementById("familleDiscount").value = c.packFamille.discount;
+
+  const a = state.alc;
+  document.getElementById("feeAdult").value = a.feeAdult;
+  document.getElementById("feeSenior").value = a.feeSenior;
+  document.getElementById("childFree").checked = a.childFree;
+  document.getElementById("pointsPerEuro").value = a.pointsPerEuro;
+  document.getElementById("pointsThreshold").value = a.pointsThreshold;
+  document.getElementById("rewardEur").value = a.rewardEur;
+
+  [
+    ["seasonDiscountPct", v => c.seasonDiscountPct = Number(v)],
+    ["earlyStart", v => c.early.start = v],
+    ["earlyEnd", v => c.early.end = v],
+    ["lateStart", v => c.late.start = v],
+    ["lateEnd", v => c.late.end = v],
+    ["tribuMinPeople", v => c.packTribu.minPeople = Number(v)],
+    ["tribuMinDays", v => c.packTribu.minDays = Number(v)],
+    ["tribuDiscount", v => c.packTribu.discount = Number(v)],
+    ["familleMinPeople", v => c.packFamille.minPeople = Number(v)],
+    ["familleMinAdults", v => c.packFamille.minAdults = Number(v)],
+    ["familleMinKids", v => c.packFamille.minKids = Number(v)],
+    ["familleMinDays", v => c.packFamille.minDays = Number(v)],
+    ["familleDiscount", v => c.packFamille.discount = Number(v)],
+    ["feeAdult", v => a.feeAdult = Number(v)],
+    ["feeSenior", v => a.feeSenior = Number(v)],
+    ["pointsPerEuro", v => a.pointsPerEuro = Number(v)],
+    ["pointsThreshold", v => a.pointsThreshold = Number(v)],
+    ["rewardEur", v => a.rewardEur = Number(v)]
+  ].forEach(([id, setter]) => {
+    document.getElementById(id).addEventListener("change", (e) => { setter(e.target.value); recompute(); });
+  });
+  document.getElementById("childFree").addEventListener("change", (e) => { a.childFree = e.target.checked; recompute(); });
+}
+
+// ---------------------------------------------------------------------
+// LOGIQUE DE CALCUL (port de ski_calc.py)
+// ---------------------------------------------------------------------
+function ageBand(age, reducedRanges) {
+  for (const [lo, hi] of reducedRanges) if (age >= lo && age <= hi) return "reduced";
+  return "full";
+}
+
+function mdKeyFromDateStr(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return m * 100 + d;
+}
+function mdKeyFromMD(md) {
+  const [m, d] = md.split("-").map(Number);
+  return m * 100 + d;
+}
+function mdInRange(dateStr, startMD, endMD) {
+  const k = mdKeyFromDateStr(dateStr);
+  return k >= mdKeyFromMD(startMD) && k <= mdKeyFromMD(endMD);
+}
+
+function computeClassiquePeriod(period) {
+  const c = state.classique;
+  const start = new Date(period.start);
+  const end = new Date(period.end);
+  const nDays = Math.round((end - start) / 86400000) + 1;
+  const tariffs = c.tariffs[nDays];
+  if (!tariffs) {
+    return { period: period.name, nDays, error: `Pas de tarif pour ${nDays} jours`, total: 0, perPerson: [] };
+  }
+
+  let discountPct = 0;
+  if (mdInRange(period.start, c.early.start, c.early.end) || mdInRange(period.end, c.early.start, c.early.end)) discountPct = c.seasonDiscountPct;
+  if (mdInRange(period.start, c.late.start, c.late.end) || mdInRange(period.end, c.late.start, c.late.end)) discountPct = c.seasonDiscountPct;
+
+  const perPerson = state.family.map(p => {
+    const band = ageBand(p.age, c.reducedRanges);
+    const price = tariffs[band] * (1 - discountPct / 100);
+    return { name: p.name, band, price };
+  });
+
+  const nPeople = state.family.length;
+  const nAdults1374 = state.family.filter(p => p.age >= 13 && p.age <= 74).length;
+  const nKids517 = state.family.filter(p => p.age >= 5 && p.age <= 17).length;
+
+  const familleOk = nDays >= c.packFamille.minDays && nPeople >= c.packFamille.minPeople &&
+                     nAdults1374 >= c.packFamille.minAdults && nKids517 >= c.packFamille.minKids;
+  const tribuOk = nDays >= c.packTribu.minDays && nPeople >= c.packTribu.minPeople;
+
+  let packName = "aucun", packDiscount = 0;
+  if (familleOk && c.packFamille.discount >= c.packTribu.discount) { packName = "famille"; packDiscount = c.packFamille.discount; }
+  else if (tribuOk) { packName = "tribu"; packDiscount = c.packTribu.discount; }
+  else if (familleOk) { packName = "famille"; packDiscount = c.packFamille.discount; }
+
+  perPerson.forEach(p => { p.packDiscount = packDiscount; p.total = p.price - packDiscount; });
+  const total = perPerson.reduce((s, p) => s + p.total, 0);
+
+  return { period: period.name, nDays, discountPct, packName, packOk: { familleOk, tribuOk, nAdults1374, nKids517, nPeople }, perPerson, total };
+}
+
+function computeClassique() {
+  const periods = state.classique.periods.map(computeClassiquePeriod);
+  const total = periods.reduce((s, r) => s + r.total, 0);
+  return { periods, total };
+}
+
+function computeAlaCarte() {
+  const a = state.alc;
+  const hasAdultOrSenior = state.family.some(p => p.age >= 18);
+
+  const perPerson = state.family.map(person => {
+    const dailyEntries = state.alc.prices
+      .map(row => ({ date: row.date, price: Number(row.values[person.name] || 0) }))
+      .filter(e => e.price > 0)
+      .sort((x, y) => x.date.localeCompare(y.date));
+
+    const consumption = dailyEntries.reduce((s, e) => s + e.price, 0);
+    const nDaysSkied = dailyEntries.length;
+
+    let membershipFee;
+    if (person.age >= 65) membershipFee = a.feeSenior;
+    else if (person.age >= 18) membershipFee = a.feeAdult;
+    else if (a.childFree && hasAdultOrSenior) membershipFee = 0;
+    else membershipFee = a.feeAdult;
+
+    // Etapes cles : on suit le cumul jour par jour pour reperer les franchissements de seuil.
+    let cumulative = 0;
+    const milestones = [];
+    dailyEntries.forEach(e => {
+      const before = cumulative;
+      cumulative += e.price;
+      const beforeN = Math.floor(before * a.pointsPerEuro / a.pointsThreshold);
+      const afterN = Math.floor(cumulative * a.pointsPerEuro / a.pointsThreshold);
+      if (afterN > beforeN) {
+        for (let k = beforeN + 1; k <= afterN; k++) {
+          milestones.push({ date: e.date, cumulative, rewardIndex: k });
+        }
+      }
+    });
+
+    const points = Math.floor(consumption) * a.pointsPerEuro;
+    const nRewards = Math.floor(points / a.pointsThreshold);
+    const rewardEur = nRewards * a.rewardEur;
+    const pointsIntoCurrentTier = points - nRewards * a.pointsThreshold;
+    const pointsRemaining = a.pointsThreshold - pointsIntoCurrentTier;
+    // 1 point = 1 euro depense (regle officielle), donc il reste pointsRemaining euros a depenser.
+    const eurosRemainingToNextReward = pointsRemaining / a.pointsPerEuro;
+
+    const total = consumption + membershipFee - rewardEur;
+
+    return {
+      name: person.name, age: person.age, nDaysSkied, consumption, membershipFee,
+      points, nRewards, rewardEur, eurosRemainingToNextReward, milestones, total, dailyEntries
+    };
+  });
+
+  const total = perPerson.reduce((s, p) => s + p.total, 0);
+  return { perPerson, total };
+}
+
+// ---------------------------------------------------------------------
+// RENDU DES RESULTATS
+// ---------------------------------------------------------------------
+function renderResults() {
+  const classique = computeClassique();
+  const alc = computeAlaCarte();
+  const el = document.getElementById("results");
+
+  let html = "";
+
+  html += `<h3>🎫 Pass Classique</h3>`;
+  classique.periods.forEach(r => {
+    if (r.error) {
+      html += `<div class="result-block" style="color:var(--red)">${r.period}: ${r.error}</div>`;
+      return;
+    }
+    html += `<div class="result-block">
+      <div><b>${r.period}</b> — ${r.nDays} jours consecutifs
+        <span class="tag">reduction saison ${r.discountPct}%</span>
+        <span class="tag">pack ${r.packName}</span>
+      </div>`;
+    if (r.packOk) {
+      html += `<div class="muted step">Eligibilite pack famille: ${r.packOk.familleOk ? "oui" : "non"} (adultes 13-74: ${r.packOk.nAdults1374}, enfants 5-17: ${r.packOk.nKids517}) — Eligibilite pack tribu: ${r.packOk.tribuOk ? "oui" : "non"} (${r.packOk.nPeople} personnes)</div>`;
+    }
+    r.perPerson.forEach(p => {
+      html += `<div class="step">${p.name} (${p.band === "reduced" ? "tarif reduit" : "plein tarif"}) : ${euro(p.price)} − remise pack ${euro(p.packDiscount)} = <b>${euro(p.total)}</b></div>`;
+    });
+    html += `<div style="margin-top:6px;">Sous-total periode : <b>${euro(r.total)}</b></div></div>`;
+  });
+  html += `<div class="total">TOTAL PASS CLASSIQUE : ${euro(classique.total)}</div>`;
+
+  html += `<h3 style="margin-top:20px;">📅 Ski a la Carte</h3>`;
+  alc.perPerson.forEach(p => {
+    html += `<div class="result-block">
+      <div><b>${p.name}</b> (${p.age} ans) — ${p.nDaysSkied} jours skies</div>
+      <div class="step">Consommation reelle (somme des prix du jour) : <b>${euro(p.consumption)}</b></div>
+      <div class="step">Adhesion annuelle : <b>${euro(p.membershipFee)}</b></div>
+      <div class="step">Points fidelite cumules : ${p.points} pts (1€ depense entier = 1 pt)</div>`;
+
+    if (p.milestones.length) {
+      p.milestones.forEach(m => {
+        html += `<div class="step milestone">✅ Seuil atteint le ${m.date} (cumul ${euro(m.cumulative)}) → cheque fidelite n°${m.rewardIndex} de ${euro(state.alc.rewardEur)} credite</div>`;
+      });
+    } else {
+      html += `<div class="step muted">Aucun seuil de fidelite atteint pour l'instant.</div>`;
+    }
+
+    html += `<div class="step">Total remises fidelite appliquees : <b>− ${euro(p.rewardEur)}</b></div>`;
+
+    const pct = Math.min(100, (1 - p.eurosRemainingToNextReward / state.alc.pointsThreshold) * 100);
+    html += `<div class="step">Il reste <b>${euro(p.eurosRemainingToNextReward)}</b> de consommation avant le prochain cheque fidelite de ${euro(state.alc.rewardEur)}
+      <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:${pct}%"></div></div>
+    </div>`;
+
+    html += `<div style="margin-top:6px;">Total : ${euro(p.consumption)} + ${euro(p.membershipFee)} − ${euro(p.rewardEur)} = <b>${euro(p.total)}</b></div>`;
+
+    html += `<details><summary>Detail jour par jour (${p.dailyEntries.length} jours)</summary><table>
+      <tr><th>Date</th><th>Prix</th></tr>
+      ${p.dailyEntries.map(e => `<tr><td>${e.date}</td><td>${euro(e.price)}</td></tr>`).join("")}
+    </table></details>`;
+
+    html += `</div>`;
+  });
+  html += `<div class="total">TOTAL SKI A LA CARTE : ${euro(alc.total)}</div>`;
+
+  const diff = alc.total - classique.total;
+  if (Math.abs(diff) < 0.005) {
+    html += `<div class="verdict classique">Les deux options coutent exactement le meme prix.</div>`;
+  } else if (diff > 0) {
+    html += `<div class="verdict classique">✅ Pass Classique moins cher de ${euro(diff)}</div>`;
+  } else {
+    html += `<div class="verdict alc">✅ Ski a la Carte moins cher de ${euro(-diff)}</div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+// ---------------------------------------------------------------------
+// INIT
+// ---------------------------------------------------------------------
+function renderAll() {
+  renderFamilyTable();
+  renderReducedRangesTable();
+  renderTariffTable();
+  renderPeriodsTable();
+  renderPricesTable();
+  bindSimpleFields();
+  renderResults();
+}
+function recompute() { renderResults(); }
+
+renderAll();
+</script>
+</body>
+</html>
