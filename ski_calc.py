@@ -36,7 +36,10 @@ def parse_a_la_carte_prices(path: Path, rollover_month: int, start_year: int):
         cols = line.split("\t")
         d = resolve_date(cols[0].strip(), rollover_month, start_year)
         for name, value in zip(names, cols[1:]):
-            prices[name][d] = float(value.strip())
+            value = value.strip()
+            if value in ("", "-", "x", "X"):  # jour non skie
+                continue
+            prices[name][d] = float(value)
     return prices
 
 
