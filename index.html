@@ -221,8 +221,8 @@ let state = {
   family: [
     { name: "papa", age: 47 },
     { name: "maman", age: 48 },
-    { name: "elsa", age: 18 },
-    { name: "evan", age: 15 }
+    { name: "elsa", age: 15 },
+    { name: "evan", age: 18 }
   ],
   classique: {
     reducedRanges: [[5, 12], [65, 74]],
@@ -299,7 +299,7 @@ function addFamilyMember() {
 function removeFamilyMember(i) {
   const name = state.family[i].name;
   state.family.splice(i, 1);
-  state.alc.prices.forEach(row => { delete row.values[name]; });
+  state.alc.prices.forEach(row => { delete row.values[name]; if (row.off) delete row.off[name]; });
   renderAll();
 }
 
@@ -309,6 +309,10 @@ function renameFamilyMember(i, newName) {
   state.alc.prices.forEach(row => {
     row.values[newName] = row.values[oldName] ?? 0;
     if (newName !== oldName) delete row.values[oldName];
+    if (row.off && newName !== oldName && row.off[oldName]) {
+      row.off[newName] = true;
+      delete row.off[oldName];
+    }
   });
   renderAll();
 }
@@ -387,11 +391,19 @@ function renderPricesTable() {
     html += `<tr><td><input type="date" value="${row.date}" onchange="state.alc.prices[${i}].date=this.value; recompute()"></td>`;
     state.family.forEach(p => {
       const val = row.values[p.name] ?? 0;
-      html += `<td><input type="number" value="${val}" onchange="state.alc.prices[${i}].values['${p.name}']=Number(this.value); recompute()"></td>`;
+      const off = !!(row.off && row.off[p.name]);
+      html += `<td style="white-space:nowrap"><input type="number" value="${val}" ${off ? "disabled" : ""} style="${off ? "opacity:.4" : ""}" onchange="state.alc.prices[${i}].values['${p.name}']=Number(this.value); recompute()">
+        <label title="Jour non skié" style="font-size:11px"><input type="checkbox" ${off ? "checked" : ""} onchange="toggleDayOff(${i}, '${p.name}', this.checked)"> non skié</label></td>`;
     });
     html += `<td><button class="danger" onclick="state.alc.prices.splice(${i},1); renderAll()">✕</button></td></tr>`;
   });
   t.innerHTML = html;
+}
+function toggleDayOff(i, name, isOff) {
+  const row = state.alc.prices[i];
+  row.off = row.off || {};
+  if (isOff) row.off[name] = true; else delete row.off[name];
+  renderAll();
 }
 function addPriceRow() {
   const values = {};
@@ -524,6 +536,7 @@ function computeAlaCarte() {
 
   const perPerson = state.family.map(person => {
     const dailyEntries = state.alc.prices
+      .filter(row => !(row.off && row.off[person.name]))
       .map(row => ({ date: row.date, price: Number(row.values[person.name] || 0) }))
       .filter(e => e.price > 0)
       .sort((x, y) => x.date.localeCompare(y.date));
